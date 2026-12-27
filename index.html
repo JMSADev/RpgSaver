@@ -51,6 +51,9 @@ h2{font-size:23px;border-bottom:1px solid var(--line);margin-bottom:6px}
 #cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 #cartoes button{padding:14px;min-height:110px}
 #cartoes img{width:100%;height:220px;object-fit:cover;object-position:top;display:block;margin-bottom:8px}
+.barra{display:block;margin-top:6px;font:700 14px 'Barlow Condensed';text-align:left}
+.barra i{display:block;height:10px;background:#0008;border:1px solid var(--line)}
+.barra i span{display:block;height:100%}
 #cartoes b{display:block;font:400 24px 'IM Fell English SC'}
 #lista,[hidden],.no-hub nav,.no-hub #ficha{display:none!important}
 @media(max-width:820px){body{padding:6px;font-size:16px}.sheet{padding:18px 14px}.grid{grid-template-columns:minmax(0,1fr)}.top{grid-column:auto}
@@ -134,8 +137,10 @@ c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c
 else if(t.id=='imp'&&t.files[0]){try{const f=JSON.parse(await t.files[0].text());if(!f.attr||!f.skills||!f.secs||!f.pv||!f.pd)throw 0;f.id=novoId();db.f.push(f);db.i=db.f.length-1}catch(x){alert('Esse arquivo não é uma ficha exportada por este site.')}t.value=''}
 else if(t.tagName=='SELECT'&&t.dataset.k)set(t.dataset.k,+t.value);
 else return;salvar();render()});
+function barra(nome,r,cor){const max=+r.max||0,at=Math.min(+r.at||0,max);
+return `<span class="barra">${nome} ${at}/${max}<i><span style="width:${max?at/max*100:0}%;background:${cor}"></span></i></span>`}
 function listar(){
-$('#cartoes').innerHTML=DATABASE_URL&&!ref?'Carregando a mesa…':db.f.map((f,i)=>`<button data-ir="${i}">${String(f.foto).startsWith('data:image/')?`<img alt="" src="${limpa(f.foto)}">`:''}<b>${limpa(f.nome)||'Sem nome'} ${limpa(f.sobrenome)}</b>${limpa(f.classe)} nível ${limpa(f.nivel)}<br>PV ${+f.pv.at}/${+f.pv.max}</button>`).join('')+'<button data-novo>+ Novo personagem</button>'}
+$('#cartoes').innerHTML=DATABASE_URL&&!ref?'Carregando a mesa…':db.f.map((f,i)=>`<button data-ir="${i}">${String(f.foto).startsWith('data:image/')?`<img alt="" src="${limpa(f.foto)}">`:''}<b>${limpa(f.nome)||'Sem nome'} ${limpa(f.sobrenome)}</b>${limpa(f.classe)} nível ${limpa(f.nivel)}${barra('PV',f.pv,'#c0433b')}${barra('PD',f.pd,'#4a86c5')}</button>`).join('')+'<button data-novo>+ Novo personagem</button>'}
 function tela(hub){document.body.classList.toggle('no-hub',hub);$('#hub').hidden=!hub;if(hub)listar();scrollTo(0,0)}
 document.addEventListener('click',e=>{const t=e.target;
 if(t.id=='abrir')tela(true);
