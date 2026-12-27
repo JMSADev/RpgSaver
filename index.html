@@ -46,7 +46,8 @@ h2{font-size:23px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .body{white-space:pre-wrap}
 #hub{max-width:1020px;margin:auto;padding:24px 16px;border:4px double var(--line);text-align:center}
 #hub h2{font-size:36px;margin-bottom:16px}
-#senha{font-size:16px;margin:0 6px 8px 0}
+[contenteditable]:empty{display:inline-block;min-width:4ch;min-height:1.2em;border-color:var(--line)}
+#nome:empty::before{content:'Nome';opacity:.35}
 #cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 #cartoes button{padding:14px;min-height:110px}
 #cartoes img{width:100%;height:220px;object-fit:cover;object-position:top;display:block;margin-bottom:8px}
@@ -73,7 +74,6 @@ button,.btn,select{min-height:42px}nav>*{flex:1 1 45%;text-align:center}
 </nav>
 <section id="hub">
 <h2>Escolha sua ficha</h2>
-<div id="trava"><input id="senha" type="password" placeholder="Senha" aria-label="Senha"><button id="entrar">Entrar</button> <small id="erro"></small></div>
 <div id="cartoes"></div>
 </section>
 <main class="sheet" id="ficha"></main>
@@ -83,26 +83,20 @@ button,.btn,select{min-height:42px}nav>*{flex:1 1 45%;text-align:center}
 <script>
 // COLE AQUI o endereço do seu Realtime Database (ex.: 'https://meu-rpg-default-rtdb.firebaseio.com')
 const DATABASE_URL='https://rpgsaver-232b2-default-rtdb.firebaseio.com';
-// TROQUE a senha da aba Personagens
-const SENHA='taverna';
 const KEY='fichas-rpg',ATR=['Físico','Mente','Emoção'];
 const sk=(n,d,a)=>({n,d,a});
-const padrao=()=>({nome:'Rhiona',sobrenome:'Mac Tuirenn',classe:'Analista',oficio:'Ferreira',nivel:'3',foto:'',
-attr:[10,6,6].map((d,i)=>({n:ATR[i],d})),pv:{max:22,at:22},pd:{max:12,at:12},
-skills:[['Acrobacia',4,0],['Animais',4,2],['Aptidão',4,1],['Atletismo',8,0],['Crime',4,0],['Disciplina',6,2],['Enganação',4,2],['Furtividade',4,0],['Inspecionar',4,1],['Intimidar',4,2],['Intuição',4,2],['Luta',10,0],['Medicina',4,1],['Ocultismo',4,1],['Ofício (metalurgia)',8,1],['Percepção',6,1],['Persuasão',6,2],['Pontaria',4,0],['Sobrevivência',4,1],['Vigor',8,0]].map(s=>sk(...s)),
-secs:[
-{t:'Análise',c:'Você pode <b>gastar uma ação</b> para receber <b>2 marcadores de análise</b>.<br>• Quando faz um teste, <b>pode gastar</b> quantos marcadores quiser <b>após rolar os dados</b>. Para cada marcador gasto, pode mudar o resultado de um dado <b>em +1 ou −1</b> (até o máximo do dado).<br>• Você pode acumular <b>no máximo 4 marcadores de análise</b> e, no fim da cena, <b>perde</b> quaisquer marcadores não usados.'},
-{t:'Leitura de combate',c:'Em combate, sempre que você gastar uma ação para se defender, você recebe um marcador de análise.'},
-{t:'Segredo do aço',c:'Você sabe usar equipamentos marciais. Além disso, se estiver vestindo um item que forneça pontos de armadura, o item <b>fornece 1 ponto de armadura adicional</b>.'},
-{t:'Equipamento',c:'<b>Martelo de forja</b> (arma corpo a corpo, dano RA+3), <b>tenaz de ferreiro</b>'}]});
+const PERICIAS=[['Acrobacia',0],['Animais',2],['Aptidão',1],['Atletismo',0],['Crime',0],['Disciplina',2],['Enganação',2],['Furtividade',0],['Inspecionar',1],['Intimidar',2],['Intuição',2],['Luta',0],['Medicina',1],['Ocultismo',1],['Ofício',1],['Percepção',1],['Persuasão',2],['Pontaria',0],['Sobrevivência',1],['Vigor',0]];
+const emBranco=()=>({id:novoId(),nome:'',sobrenome:'',classe:'',oficio:'',nivel:'1',foto:'',
+attr:ATR.map(n=>({n,d:4})),pv:{max:0,at:0},pd:{max:0,at:0},
+skills:PERICIAS.map(([n,a])=>sk(n,4,a)),secs:[{t:'Habilidades',c:''},{t:'Equipamento',c:''}]});
 
 const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let db;
 try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!db||!db.f?.length)db={i:0,f:[padrao()]};
+if(!db?.f)db={i:0,f:[]};
 db.f.forEach(f=>f.id||=novoId());
 const P=()=>db.f[db.i],$=s=>document.querySelector(s);
-let ref=null,sujo=false,primeira=true;const pend={};
+let ref=null,sujo=false;const pend={};
 function enviar(p){clearTimeout(pend[p.id]);delete pend[p.id];ref.child(p.id).set(JSON.stringify(p)).catch(()=>alert('Não salvou. Confira as regras do Firebase.'))}
 function salvar(){
 if(ref){const p=P();clearTimeout(pend[p.id]);pend[p.id]=setTimeout(()=>enviar(db.f.find(x=>x.id==p.id)||p),500);return}
@@ -117,7 +111,7 @@ const dado=(k,v)=>`<span class="die d${+v}"><select data-k="${k}" aria-label="Da
 const rec=(k,nome)=>{const r=P()[k],m=Math.min(+r.max||0,100);
 return `<div class="res">${nome}<b contenteditable data-k="${k}.max" title="Máximo">${+r.max||0}</b><div class="pips" style="grid-template-columns:repeat(${Math.max(1,Math.ceil(m/2))},11px)">${Array.from({length:m},(_,i)=>`<i data-r="${k}" data-v="${i+1}" class="${i<r.at?'':'off'}"></i>`).join('')}</div><small>${Math.min(+r.at||0,m)}/${m}</small></div>`};
 
-function render(){const p=P();if(!$('#hub').hidden)listar();
+function render(){const p=P();if(!$('#hub').hidden)listar();if(!p){$('#ficha').innerHTML='';return}
 $('#lista').innerHTML=db.f.map((f,i)=>`<option value="${i}" ${i==db.i?'selected':''}>${limpa(f.nome)}</option>`).join('');
 $('#ficha').innerHTML=`<header>${ed('nome',p.nome,'fell','nome')}${ed('sobrenome',p.sobrenome,'fell','sobrenome')}${ed('classe',p.classe,'tag')} ◦ ${ed('oficio',p.oficio,'tag')} ◦ <span class="tag">Nível</span>${ed('nivel',p.nivel,'','nivel')}</header>
 <div class="grid"><div class="top"><h2>Atributos</h2><div>${p.attr.map((a,i)=>`<div class="attr">${ed(`attr.${i}.n`,a.n)}${dado(`attr.${i}.d`,a.d)}</div>`).join('')}</div><div>${rec('pv','PV')}${rec('pd','PD')}</div></div>
@@ -139,27 +133,20 @@ c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c
 else if(t.id=='imp'&&t.files[0]){try{const f=JSON.parse(await t.files[0].text());if(!f.attr||!f.skills||!f.secs||!f.pv||!f.pd)throw 0;f.id=novoId();db.f.push(f);db.i=db.f.length-1}catch(x){alert('Esse arquivo não é uma ficha exportada por este site.')}t.value=''}
 else if(t.tagName=='SELECT'&&t.dataset.k)set(t.dataset.k,+t.value);
 else return;salvar();render()});
-let liberado=false;
-try{liberado=sessionStorage.getItem('ok')==SENHA}catch(e){}
-function listar(){$('#trava').hidden=liberado;
-$('#cartoes').innerHTML=!liberado?'':!db.f.length?'Carregando a mesa…':db.f.map((f,i)=>`<button data-ir="${i}">${String(f.foto).startsWith('data:image/')?`<img alt="" src="${limpa(f.foto)}">`:''}<b>${limpa(f.nome)} ${limpa(f.sobrenome)}</b>${limpa(f.classe)}, nível ${limpa(f.nivel)}<br>PV ${+f.pv.at}/${+f.pv.max}</button>`).join('')+'<button data-novo>+ Novo personagem</button>'}
+function listar(){
+$('#cartoes').innerHTML=DATABASE_URL&&!ref?'Carregando a mesa…':db.f.map((f,i)=>`<button data-ir="${i}">${String(f.foto).startsWith('data:image/')?`<img alt="" src="${limpa(f.foto)}">`:''}<b>${limpa(f.nome)||'Sem nome'} ${limpa(f.sobrenome)}</b>${limpa(f.classe)} nível ${limpa(f.nivel)}<br>PV ${+f.pv.at}/${+f.pv.max}</button>`).join('')+'<button data-novo>+ Novo personagem</button>'}
 function tela(hub){document.body.classList.toggle('no-hub',hub);$('#hub').hidden=!hub;if(hub)listar();scrollTo(0,0)}
-function entrar(){if($('#senha').value!==SENHA){$('#erro').textContent='Senha errada.';return}
-liberado=true;try{sessionStorage.setItem('ok',SENHA)}catch(e){}
-$('#senha').value='';$('#erro').textContent='';listar()}
-$('#senha').addEventListener('keydown',e=>{if(e.key=='Enter')entrar()});
 document.addEventListener('click',e=>{const t=e.target;
-if(t.id=='entrar')entrar();
-else if(t.id=='abrir')tela(true);
+if(t.id=='abrir')tela(true);
 else if(t.closest('[data-ir]')){db.i=+t.closest('[data-ir]').dataset.ir;render();tela(false)}
 else if(t.closest('[data-novo]')){$('#novo').click();tela(false)}});
-document.addEventListener('click',e=>{const t=e.target,p=P();if(!p)return;
+document.addEventListener('click',e=>{const t=e.target,p=P();if((DATABASE_URL&&!ref)||(!p&&t.id!='novo'))return;
 if(t.dataset.r){const r=p[t.dataset.r],v=+t.dataset.v;r.at=r.at==v?v-1:v}
 else if(t.dataset.del){if(!confirm('Remover este item?'))return;const[k,i]=t.dataset.del.split('.');p[k].splice(+i,1)}
 else if(t.id=='addS')p.skills.push(sk('Nova perícia',4,0));
 else if(t.id=='addB')p.secs.push({t:'Novo bloco',c:'Escreva aqui'});
-else if(t.id=='novo'){const n=padrao();n.nome='Novo';n.sobrenome='personagem';n.id=novoId();db.i=db.f.push(n)-1}
-else if(t.id=='del'){if(!confirm('Apagar este personagem?'))return;const[r]=db.f.splice(db.i,1);db.i=0;if(ref){clearTimeout(pend[r.id]);delete pend[r.id];ref.child(r.id).remove();if(db.f.length)render();tela(true);return}if(!db.f.length)db.f=[{...padrao(),id:novoId()}];tela(true)}
+else if(t.id=='novo'){db.i=db.f.push(emBranco())-1}
+else if(t.id=='del'){if(!confirm('Apagar este personagem?'))return;const[r]=db.f.splice(db.i,1);db.i=0;if(ref){clearTimeout(pend[r.id]);delete pend[r.id];ref.child(r.id).remove()}tela(true);if(ref)return}
 else if(t.id=='link'){if(!DATABASE_URL)alert('Primeiro configure o Firebase.');else navigator.clipboard.writeText(location.href).then(()=>alert('Link copiado!'),()=>alert('Copie o endereço do navegador.'));return}
 else if(t.id=='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'}));a.download='ficha.json';a.click();return}
 else return;salvar();render()});
@@ -172,14 +159,13 @@ if(!mesa||mesa.length<20)mesa=Array.from(crypto.getRandomValues(new Uint8Array(2
 try{localStorage.setItem('mesa',mesa)}catch(e){}
 history.replaceState(null,'','#'+mesa);
 firebase.initializeApp({databaseURL:DATABASE_URL});
-const r=firebase.database().ref('mesas/'+mesa),locais=db.f;
+const r=firebase.database().ref('mesas/'+mesa);
 db={i:0,f:[]};$('#ficha').textContent='Carregando a mesa…';
 r.on('value',snap=>{
-const v=snap.val(),atual=P()?.id;ref=r;
-if(!v){const l=primeira?locais:[{...padrao(),id:novoId()}];primeira=false;l.forEach(enviar);return}
-primeira=false;
+const v=snap.val()||{},atual=P()?.id;ref=r;
 db.f=Object.keys(v).sort().map(id=>(pend[id]&&db.f.find(x=>x.id==id))||JSON.parse(v[id]));
 db.i=Math.max(0,db.f.findIndex(x=>x.id==atual));
+if(atual&&!db.f.some(x=>x.id==atual))tela(true);
 if(document.activeElement?.isContentEditable)sujo=true;else render();
 },()=>{$('#cartoes').textContent=$('#ficha').textContent='Sem acesso ao banco. Confira as regras do Firebase.'});
 addEventListener('hashchange',()=>location.reload());
