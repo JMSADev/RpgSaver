@@ -42,12 +42,15 @@ h2{font-size:23px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .x{border:0;background:none;color:var(--stone);padding:0 4px;opacity:.45}
 .x:hover,.x:focus{opacity:1}
 .sec{margin-bottom:14px;position:relative}
-.sec h2{padding-right:24px}.sec>.x{position:absolute;right:0;top:4px}
+.sec>.x{position:absolute;right:0;top:4px}
 .body{white-space:pre-wrap}
 #hub{max-width:1020px;margin:auto;padding:24px 16px;border:4px double var(--line);text-align:center}
 #hub h2{font-size:clamp(40px,9vw,64px);margin-bottom:4px}
 [contenteditable]:empty{display:inline-block;min-width:4ch;min-height:1.2em;border-color:var(--line)}
-#nome:empty::before{content:'Nome';opacity:.35}
+[contenteditable]:empty::before{content:attr(data-ph);opacity:.4}
+h3{font:400 19px 'IM Fell English SC';margin:0;padding-right:30px}
+.sec>.body{min-height:1.4em}.sec>.body:empty{display:block}
+.grupo{margin-bottom:22px}
 #cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 #cartoes button{padding:14px;min-height:110px}
 #cartoes img{width:100%;height:220px;object-fit:cover;object-position:top;display:block;margin-bottom:8px}
@@ -92,7 +95,7 @@ const sk=(n,d,a)=>({n,d,a});
 const PERICIAS=[['Acrobacia',0],['Animais',2],['Aptidão',1],['Atletismo',0],['Crime',0],['Disciplina',2],['Enganação',2],['Furtividade',0],['Inspecionar',1],['Intimidar',2],['Intuição',2],['Luta',0],['Medicina',1],['Ocultismo',1],['Ofício',1],['Percepção',1],['Persuasão',2],['Pontaria',0],['Sobrevivência',1],['Vigor',0]];
 const emBranco=()=>({id:novoId(),nome:'',sobrenome:'',classe:'',oficio:'',nivel:'1',foto:'',
 attr:ATR.map(n=>({n,d:4})),pv:{max:0,at:0},pd:{max:0,at:0},
-skills:PERICIAS.map(([n,a])=>sk(n,4,a)),secs:[{t:'Habilidades',c:''},{t:'Equipamento',c:''}]});
+skills:PERICIAS.map(([n,a])=>sk(n,4,a)),secs:[]});
 
 const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let db;
@@ -110,7 +113,9 @@ try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Não deu pra sa
 // Só deixa passar formatação simples, pra fichas importadas não rodarem código
 function limpa(h){const t=document.createElement('textarea');
 return String(h??'').replace(/<(\/?)(b|i|u|br|div|strong)\b[^>]*>|[<>"]/gi,(m,f,tag)=>tag?'<'+f+tag+'>':{'<':'&lt;','>':'&gt;','"':'&quot;'}[m])}
-const ed=(k,v,cls='',id='')=>`<span contenteditable class="${cls}" ${id?`id="${id}"`:''} data-k="${k}">${limpa(v)}</span>`;
+const PH={nome:'Nome',sobrenome:'Sobrenome',classe:'Classe',oficio:'Ofício',nivel:'1'};
+function grupo(p,tipo,titulo,nome,desc){return `<div class="grupo"><h2>${titulo}</h2>${p.secs.map((s,i)=>(s.k||(s.t=='Equipamento'?'item':'hab'))!=tipo?'':`<div class="sec"><h3 contenteditable data-k="secs.${i}.t" data-ph="${nome}">${limpa(s.t)}</h3><button class="x" data-del="secs.${i}" aria-label="Remover">×</button><div class="body" contenteditable data-k="secs.${i}.c" data-ph="${desc}">${limpa(s.c)}</div></div>`).join('')}<button data-add="${tipo}">Adicionar ${tipo=='item'?'item':'habilidade'}</button></div>`}
+const ed=(k,v,cls='',id='')=>`<span contenteditable class="${cls}" ${id?`id="${id}"`:''} data-k="${k}" data-ph="${PH[k]||(k.startsWith('skills')?'Perícia':'Atributo')}">${limpa(v)}</span>`;
 const dado=(k,v)=>`<span class="die d${+v}"><select data-k="${k}" aria-label="Dado">${[4,6,8,10,12,20].map(d=>`<option ${d==v?'selected':''}>${d}</option>`).join('')}</select></span>`;
 const rec=(k,nome)=>{const r=P()[k],m=Math.min(+r.max||0,100);
 return `<div class="res">${nome}<b contenteditable data-k="${k}.max" title="Máximo">${+r.max||0}</b><div class="pips" style="grid-template-columns:repeat(${Math.max(1,Math.ceil(m/2))},11px)">${Array.from({length:m},(_,i)=>`<i data-r="${k}" data-v="${i+1}" class="${i<r.at?'':'off'}"></i>`).join('')}</div><small>${Math.min(+r.at||0,m)}/${m}</small></div>`};
@@ -121,11 +126,11 @@ $('#ficha').innerHTML=`<header>${ed('nome',p.nome,'fell','nome')}${ed('sobrenome
 <div class="grid"><div class="top"><h2>Atributos</h2><div>${p.attr.map((a,i)=>`<div class="attr">${ed(`attr.${i}.n`,a.n)}${dado(`attr.${i}.d`,a.d)}</div>`).join('')}</div><div>${rec('pv','PV')}${rec('pd','PD')}</div></div>
 <aside id="retrato">${String(p.foto).startsWith('data:image/')?`<img alt="Retrato" src="${limpa(p.foto)}">`:'<div class="ph">Sem retrato</div>'}<label class="btn">Trocar retrato<input id="foto" type="file" accept="image/*" hidden></label></aside>
 <section><h2>Perícias</h2>${p.skills.map((s,i)=>`<div class="skill">${ed(`skills.${i}.n`,s.n,'n')}${dado(`skills.${i}.d`,s.d)}+${dado(`attr.${+s.a}.d`,p.attr[s.a].d)}<select class="a" data-k="skills.${i}.a" aria-label="Atributo">${p.attr.map((a,j)=>`<option value="${j}" ${j==s.a?'selected':''}>${limpa(a.n)}</option>`).join('')}</select><button class="x" data-del="skills.${i}" aria-label="Remover perícia">×</button></div>`).join('')}<button id="addS">Adicionar perícia</button></section>
-<section>${p.secs.map((s,i)=>`<div class="sec"><h2 contenteditable data-k="secs.${i}.t">${limpa(s.t)}</h2><button class="x" data-del="secs.${i}" aria-label="Remover bloco">×</button><div class="body" contenteditable data-k="secs.${i}.c">${limpa(s.c)}</div></div>`).join('')}<button id="addB">Adicionar bloco</button></section></div>`}
+<section>${grupo(p,'hab','Habilidades','Nome da habilidade','O que ela faz, custo e quando usar')}${grupo(p,'item','Itens','Nome do item','Descrição, dano, armadura ou quantidade')}</section></div>`}
 
 function set(k,v){const c=k.split('.'),u=c.pop();c.reduce((o,x)=>o[x],P())[u]=v}
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k||t.tagName=='SELECT')return;
-if(/\.max$/.test(k))return;set(k,t.innerHTML);salvar()});
+if(/\.max$/.test(k))return;if(!t.textContent.trim())t.innerHTML='';set(k,t.innerHTML);salvar()});
 document.addEventListener('focusout',e=>{const k=e.target.dataset.k;if(!k||e.target.tagName=='SELECT')return;
 if(/\.max$/.test(k)){const r=P()[k.split('.')[0]],n=Math.max(0,Math.min(100,parseInt(e.target.textContent)||0));
 if(n!=r.max){r.at=n;r.max=n;salvar();render()}}
@@ -149,8 +154,8 @@ else if(t.closest('[data-novo]')){$('#novo').click();tela(false)}});
 document.addEventListener('click',e=>{const t=e.target,p=P();if((DATABASE_URL&&!ref)||(!p&&t.id!='novo'))return;
 if(t.dataset.r){const r=p[t.dataset.r],v=+t.dataset.v;r.at=r.at==v?v-1:v}
 else if(t.dataset.del){if(!confirm('Remover este item?'))return;const[k,i]=t.dataset.del.split('.');p[k].splice(+i,1)}
-else if(t.id=='addS')p.skills.push(sk('Nova perícia',4,0));
-else if(t.id=='addB')p.secs.push({t:'Novo bloco',c:'Escreva aqui'});
+else if(t.id=='addS')p.skills.push(sk('',4,0));
+else if(t.dataset.add)p.secs.push({k:t.dataset.add,t:'',c:''});
 else if(t.id=='novo'){db.i=db.f.push(emBranco())-1}
 else if(t.id=='del'){if(!confirm('Apagar este personagem?'))return;const[r]=db.f.splice(db.i,1);db.i=0;if(ref){clearTimeout(pend[r.id]);delete pend[r.id];ref.child(r.id).remove()}tela(true);if(ref)return}
 else if(t.id=='link'){if(!DATABASE_URL)alert('Primeiro configure o Firebase.');else navigator.clipboard.writeText(location.href).then(()=>alert('Link copiado!'),()=>alert('Copie o endereço do navegador.'));return}
