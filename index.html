@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ficha de personagem</title>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Barlow:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17191a;--bone:#ece8dd;--stone:#aaa597;--line:#77746b}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#08090a;color:var(--bone);font:15px/1.4 Barlow,sans-serif}
+nav{max-width:1020px;margin:0 auto 10px;display:flex;gap:8px;flex-wrap:wrap}
+button,.btn,select,input{font:inherit;color:var(--bone);background:#24272a;border:1px solid var(--line);padding:4px 10px;cursor:pointer}
+.sheet{max-width:1020px;margin:auto;padding:28px;border:4px double var(--line);outline:1px solid var(--line);outline-offset:-12px;background:radial-gradient(circle at 70% 30%,#34393a,var(--ink) 70%)}
+[contenteditable]{outline:none;border-bottom:1px dashed transparent;min-width:1ch}
+[contenteditable]:hover,[contenteditable]:focus{border-color:var(--stone)}
+h1,h2,.fell{font-family:'IM Fell English SC',serif;font-weight:400;margin:0}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;border-bottom:2px solid var(--bone);padding-bottom:8px}
+#nome{font-size:clamp(40px,8vw,68px);line-height:1}
+#sobrenome{font-size:28px;margin-right:auto}
+.tag{font:700 18px 'Barlow Condensed';text-transform:uppercase}
+#nivel{display:inline-block;font:700 30px 'IM Fell English SC';border:3px double var(--stone);border-radius:50%;min-width:50px;text-align:center}
+.grid{display:grid;grid-template-columns:240px 1fr 250px;gap:18px 22px;margin-top:14px}
+.top{grid-column:1/3;display:flex;flex-wrap:wrap;gap:14px 36px;align-items:center}
+h2{font-size:23px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.attr{display:flex;gap:10px;align-items:center;justify-content:space-between;font:30px 'IM Fell English SC'}
+.die{display:inline-grid;place-items:center;width:28px;height:28px;background:var(--stone)}
+.die select{appearance:none;background:none;border:0;padding:0;width:100%;height:100%;text-align:center;text-align-last:center;color:#111;font:700 13px Barlow}
+.d4{clip-path:polygon(50% 0,100% 100%,0 100%);padding-top:7px}
+.d8{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.d10{clip-path:polygon(50% 0,100% 38%,100% 62%,50% 100%,0 62%,0 38%)}
+.d12{clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)}
+.d20{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.res{display:flex;gap:10px;align-items:center;margin:8px 0;font:700 20px 'Barlow Condensed'}
+.res b{font-size:28px;min-width:34px;text-align:center}
+.pips{display:grid;gap:3px}
+.pips i{width:11px;height:11px;background:var(--bone);cursor:pointer}
+.pips i.off{background:none;border:1px solid var(--line)}
+.skill{display:flex;align-items:center;gap:4px;margin:2px 0}
+.skill .n{flex:1;text-align:right;font:700 13px 'Barlow Condensed';text-transform:uppercase}
+.skill .a{font-size:11px;padding:0;border:0;background:none;color:var(--stone);width:62px;appearance:none;text-transform:uppercase}
+.x{border:0;background:none;color:var(--stone);padding:0 4px;opacity:.45}
+.x:hover,.x:focus{opacity:1}
+.sec{margin-bottom:14px;position:relative}
+.sec h2{padding-right:24px}.sec>.x{position:absolute;right:0;top:4px}
+.body{white-space:pre-wrap}
+#retrato{align-self:start;grid-row:span 2;text-align:center}
+#retrato img{width:100%;display:block;margin-bottom:6px}
+.ph{height:360px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--stone);margin-bottom:6px}
+@media(max-width:820px){body{padding:6px;font-size:16px}.sheet{padding:18px 14px}.grid{grid-template-columns:minmax(0,1fr)}.top{grid-column:auto}
+#retrato{grid-row:1;justify-self:center;width:200px}.ph{height:120px}
+button,.btn,select{min-height:42px}nav>*{flex:1 1 45%;text-align:center}
+.die,.die select{min-height:0}.die{width:38px;height:38px}.die select{font-size:16px}
+.skill{min-height:44px}.skill .n{text-align:left;font-size:16px}.skill .a{width:70px}.x{min-width:32px}
+.res{flex-wrap:wrap}.pips{display:flex;flex-wrap:wrap;gap:5px;flex:1 1 100%;order:3}.pips i{width:24px;height:24px}
+.body{font-size:16px}}
+</style>
+</head>
+<body>
+<nav>
+<select id="lista" aria-label="Personagem"></select>
+<button id="link">Copiar link da mesa</button>
+<button id="novo">Novo personagem</button>
+<button id="del">Apagar personagem</button>
+<button id="exp">Exportar ficha</button>
+<label class="btn">Importar ficha<input id="imp" type="file" accept=".json" hidden></label>
+</nav>
+<main class="sheet" id="ficha"></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// COLE AQUI o endereço do seu Realtime Database (ex.: 'https://meu-rpg-default-rtdb.firebaseio.com')
+const DATABASE_URL='';
+const KEY='fichas-rpg',ATR=['Físico','Mente','Emoção'];
+const sk=(n,d,a)=>({n,d,a});
+const padrao=()=>({nome:'Rhiona',sobrenome:'Mac Tuirenn',classe:'Analista',oficio:'Ferreira',nivel:'3',foto:'',
+attr:[10,6,6].map((d,i)=>({n:ATR[i],d})),pv:{max:22,at:22},pd:{max:12,at:12},
+skills:[['Acrobacia',4,0],['Animais',4,2],['Aptidão',4,1],['Atletismo',8,0],['Crime',4,0],['Disciplina',6,2],['Enganação',4,2],['Furtividade',4,0],['Inspecionar',4,1],['Intimidar',4,2],['Intuição',4,2],['Luta',10,0],['Medicina',4,1],['Ocultismo',4,1],['Ofício (metalurgia)',8,1],['Percepção',6,1],['Persuasão',6,2],['Pontaria',4,0],['Sobrevivência',4,1],['Vigor',8,0]].map(s=>sk(...s)),
+secs:[
+{t:'Análise',c:'Você pode <b>gastar uma ação</b> para receber <b>2 marcadores de análise</b>.<br>• Quando faz um teste, <b>pode gastar</b> quantos marcadores quiser <b>após rolar os dados</b>. Para cada marcador gasto, pode mudar o resultado de um dado <b>em +1 ou −1</b> (até o máximo do dado).<br>• Você pode acumular <b>no máximo 4 marcadores de análise</b> e, no fim da cena, <b>perde</b> quaisquer marcadores não usados.'},
+{t:'Leitura de combate',c:'Em combate, sempre que você gastar uma ação para se defender, você recebe um marcador de análise.'},
+{t:'Segredo do aço',c:'Você sabe usar equipamentos marciais. Além disso, se estiver vestindo um item que forneça pontos de armadura, o item <b>fornece 1 ponto de armadura adicional</b>.'},
+{t:'Equipamento',c:'<b>Martelo de forja</b> (arma corpo a corpo, dano RA+3), <b>tenaz de ferreiro</b>'}]});
+
+const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let db;
+try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!db||!db.f?.length)db={i:0,f:[padrao()]};
+db.f.forEach(f=>f.id||=novoId());
+const P=()=>db.f[db.i],$=s=>document.querySelector(s);
+let ref=null,sujo=false,primeira=true;const pend={};
+function enviar(p){clearTimeout(pend[p.id]);delete pend[p.id];ref.child(p.id).set(JSON.stringify(p)).catch(()=>alert('Não salvou. Confira as regras do Firebase.'))}
+function salvar(){
+if(ref){const p=P();clearTimeout(pend[p.id]);pend[p.id]=setTimeout(()=>enviar(db.f.find(x=>x.id==p.id)||p),500);return}
+if(DATABASE_URL)return;
+try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Não deu pra salvar. Exporte a ficha.')}}
+
+// Só deixa passar formatação simples, pra fichas importadas não rodarem código
+function limpa(h){const t=document.createElement('textarea');
+return String(h??'').replace(/<(\/?)(b|i|u|br|div|strong)\b[^>]*>|[<>"]/gi,(m,f,tag)=>tag?'<'+f+tag+'>':{'<':'&lt;','>':'&gt;','"':'&quot;'}[m])}
+const ed=(k,v,cls='',id='')=>`<span contenteditable class="${cls}" ${id?`id="${id}"`:''} data-k="${k}">${limpa(v)}</span>`;
+const dado=(k,v)=>`<span class="die d${+v}"><select data-k="${k}" aria-label="Dado">${[4,6,8,10,12,20].map(d=>`<option ${d==v?'selected':''}>${d}</option>`).join('')}</select></span>`;
+const rec=(k,nome)=>{const r=P()[k],m=Math.min(+r.max||0,100);
+return `<div class="res">${nome}<b contenteditable data-k="${k}.max" title="Máximo">${+r.max||0}</b><div class="pips" style="grid-template-columns:repeat(${Math.max(1,Math.ceil(m/2))},11px)">${Array.from({length:m},(_,i)=>`<i data-r="${k}" data-v="${i+1}" class="${i<r.at?'':'off'}"></i>`).join('')}</div><small>${Math.min(+r.at||0,m)}/${m}</small></div>`};
+
+function render(){const p=P();
+$('#lista').innerHTML=db.f.map((f,i)=>`<option value="${i}" ${i==db.i?'selected':''}>${limpa(f.nome)}</option>`).join('');
+$('#ficha').innerHTML=`<header>${ed('nome',p.nome,'fell','nome')}${ed('sobrenome',p.sobrenome,'fell','sobrenome')}${ed('classe',p.classe,'tag')} ◦ ${ed('oficio',p.oficio,'tag')} ◦ <span class="tag">Nível</span>${ed('nivel',p.nivel,'','nivel')}</header>
+<div class="grid"><div class="top"><h2>Atributos</h2><div>${p.attr.map((a,i)=>`<div class="attr">${ed(`attr.${i}.n`,a.n)}${dado(`attr.${i}.d`,a.d)}</div>`).join('')}</div><div>${rec('pv','PV')}${rec('pd','PD')}</div></div>
+<aside id="retrato">${String(p.foto).startsWith('data:image/')?`<img alt="Retrato" src="${limpa(p.foto)}">`:'<div class="ph">Sem retrato</div>'}<label class="btn">Trocar retrato<input id="foto" type="file" accept="image/*" hidden></label></aside>
+<section><h2>Perícias</h2>${p.skills.map((s,i)=>`<div class="skill">${ed(`skills.${i}.n`,s.n,'n')}${dado(`skills.${i}.d`,s.d)}+${dado(`attr.${+s.a}.d`,p.attr[s.a].d)}<select class="a" data-k="skills.${i}.a" aria-label="Atributo">${p.attr.map((a,j)=>`<option value="${j}" ${j==s.a?'selected':''}>${limpa(a.n)}</option>`).join('')}</select><button class="x" data-del="skills.${i}" aria-label="Remover perícia">×</button></div>`).join('')}<button id="addS">Adicionar perícia</button></section>
+<section>${p.secs.map((s,i)=>`<div class="sec"><h2 contenteditable data-k="secs.${i}.t">${limpa(s.t)}</h2><button class="x" data-del="secs.${i}" aria-label="Remover bloco">×</button><div class="body" contenteditable data-k="secs.${i}.c">${limpa(s.c)}</div></div>`).join('')}<button id="addB">Adicionar bloco</button></section></div>`}
+
+function set(k,v){const c=k.split('.'),u=c.pop();c.reduce((o,x)=>o[x],P())[u]=v}
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k||t.tagName=='SELECT')return;
+if(/\.max$/.test(k))return;set(k,t.innerHTML);salvar()});
+document.addEventListener('focusout',e=>{const k=e.target.dataset.k;if(!k||e.target.tagName=='SELECT')return;
+if(/\.max$/.test(k)){const r=P()[k.split('.')[0]],n=Math.max(0,Math.min(100,parseInt(e.target.textContent)||0));
+if(n!=r.max){r.at=n;r.max=n;salvar();render()}}
+if(k=='nome')$('#lista').options[db.i].text=e.target.textContent});
+document.addEventListener('change',async e=>{const t=e.target;
+if(t.id=='lista')db.i=+t.value;
+else if(t.id=='foto'&&t.files[0]){const img=await createImageBitmap(t.files[0]),s=Math.min(1,400/img.width,600/img.height),c=document.createElement('canvas');
+c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);P().foto=c.toDataURL('image/jpeg',.8)}
+else if(t.id=='imp'&&t.files[0]){try{const f=JSON.parse(await t.files[0].text());if(!f.attr||!f.skills||!f.secs||!f.pv||!f.pd)throw 0;f.id=novoId();db.f.push(f);db.i=db.f.length-1}catch(x){alert('Esse arquivo não é uma ficha exportada por este site.')}t.value=''}
+else if(t.tagName=='SELECT'&&t.dataset.k)set(t.dataset.k,+t.value);
+else return;salvar();render()});
+document.addEventListener('click',e=>{const t=e.target,p=P();if(!p)return;
+if(t.dataset.r){const r=p[t.dataset.r],v=+t.dataset.v;r.at=r.at==v?v-1:v}
+else if(t.dataset.del){if(!confirm('Remover este item?'))return;const[k,i]=t.dataset.del.split('.');p[k].splice(+i,1)}
+else if(t.id=='addS')p.skills.push(sk('Nova perícia',4,0));
+else if(t.id=='addB')p.secs.push({t:'Novo bloco',c:'Escreva aqui'});
+else if(t.id=='novo'){const n=padrao();n.nome='Novo';n.sobrenome='personagem';n.id=novoId();db.i=db.f.push(n)-1}
+else if(t.id=='del'){if(!confirm('Apagar este personagem?'))return;const[r]=db.f.splice(db.i,1);db.i=0;if(ref){clearTimeout(pend[r.id]);delete pend[r.id];ref.child(r.id).remove();if(db.f.length)render();return}if(!db.f.length)db.f=[{...padrao(),id:novoId()}]}
+else if(t.id=='link'){if(!DATABASE_URL)alert('Primeiro configure o Firebase.');else navigator.clipboard.writeText(location.href).then(()=>alert('Link copiado!'),()=>alert('Copie o endereço do navegador.'));return}
+else if(t.id=='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'}));a.download='ficha.json';a.click();return}
+else return;salvar();render()});
+if(!DATABASE_URL)render();
+else{
+let mesa=location.hash.slice(1);
+try{mesa||=localStorage.getItem('mesa')}catch(e){}
+if(!mesa||mesa.length<20)mesa=Array.from(crypto.getRandomValues(new Uint8Array(24)),n=>(n%36).toString(36)).join('');
+try{localStorage.setItem('mesa',mesa)}catch(e){}
+history.replaceState(null,'','#'+mesa);
+firebase.initializeApp({databaseURL:DATABASE_URL});
+const r=firebase.database().ref('mesas/'+mesa),locais=db.f;
+db={i:0,f:[]};$('#ficha').textContent='Carregando a mesa…';
+r.on('value',snap=>{
+const v=snap.val(),atual=P()?.id;ref=r;
+if(!v){const l=primeira?locais:[{...padrao(),id:novoId()}];primeira=false;l.forEach(enviar);return}
+primeira=false;
+db.f=Object.keys(v).sort().map(id=>(pend[id]&&db.f.find(x=>x.id==id))||JSON.parse(v[id]));
+db.i=Math.max(0,db.f.findIndex(x=>x.id==atual));
+if(document.activeElement?.isContentEditable)sujo=true;else render();
+},()=>{$('#ficha').textContent='Sem acesso ao banco. Confira as regras do Firebase.'});
+addEventListener('hashchange',()=>location.reload());
+addEventListener('pagehide',()=>Object.keys(pend).forEach(id=>{const p=db.f.find(x=>x.id==id);if(p)enviar(p)}));
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(sujo&&!document.activeElement?.isContentEditable){sujo=false;render()}}));
+</script>
+</body>
+</html>
