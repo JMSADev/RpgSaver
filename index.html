@@ -45,7 +45,7 @@ h2{font-size:23px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .sec h2{padding-right:24px}.sec>.x{position:absolute;right:0;top:4px}
 .body{white-space:pre-wrap}
 #hub{max-width:1020px;margin:auto;padding:24px 16px;border:4px double var(--line);text-align:center}
-#hub h2{font-size:36px;margin-bottom:16px}
+#hub h2{font-size:clamp(40px,9vw,64px);margin-bottom:4px}
 [contenteditable]:empty{display:inline-block;min-width:4ch;min-height:1.2em;border-color:var(--line)}
 #nome:empty::before{content:'Nome';opacity:.35}
 #cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
@@ -73,7 +73,8 @@ button,.btn,select{min-height:42px}nav>*{flex:1 1 45%;text-align:center}
 <label class="btn">Importar ficha<input id="imp" type="file" accept=".json" hidden></label>
 </nav>
 <section id="hub">
-<h2>Escolha sua ficha</h2>
+<h2>O solstício</h2>
+<p>Escolha sua ficha</p>
 <div id="cartoes"></div>
 </section>
 <main class="sheet" id="ficha"></main>
